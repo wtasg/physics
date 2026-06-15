@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { 
-  stepInertia, stepFma, stepProjectile, resolve1DCollision 
+  stepInertia, stepFma, stepProjectile, resolve1DCollision, stepInclinedPlane, stepMoi
 } from '../physics';
 import type { SimulationState } from '../types';
 
@@ -60,6 +60,37 @@ describe('Pure Physics Engines', () => {
       const initialState: SimulationState = { x: 100, v: 10, y: -50, vy: 5 };
       const { state } = stepProjectile(initialState, 0.1); 
       expect(state.v).toBeLessThan(10); // horizontal drag
+    });
+  });
+
+  describe('stepInclinedPlane', () => {
+    it('accelerates down the ramp when gravity beats friction', () => {
+      const initialState: SimulationState = { x: 100, v: 0, ipx: 0, ipv: 0 };
+      const { state, done } = stepInclinedPlane(initialState, 30, 0.02, 500);
+
+      expect(done).toBe(false);
+      expect(state.ipx).toBeGreaterThan(0);
+      expect(state.ipv).toBeGreaterThan(0);
+    });
+
+    it('stops immediately when static friction is enough to hold the block', () => {
+      const initialState: SimulationState = { x: 100, v: 0, ipx: 0, ipv: 0 };
+      const { state, done } = stepInclinedPlane(initialState, 5, 0.5, 500);
+
+      expect(done).toBe(true);
+      expect(state.ipx).toBe(0);
+      expect(state.ipv).toBe(0);
+    });
+  });
+
+  describe('stepMoi', () => {
+    it('keeps the solid sphere ahead of the hollow cylinder on the same ramp', () => {
+      const initialState: SimulationState = { x: 100, v: 0, moiX1: 0, moiV1: 0, moiX2: 0, moiV2: 0 };
+      const { state, done } = stepMoi(initialState, 30, 500);
+
+      expect(done).toBe(false);
+      expect(state.moiV1).toBeGreaterThan(state.moiV2 || 0);
+      expect(state.moiX1).toBeGreaterThan(state.moiX2 || 0);
     });
   });
 

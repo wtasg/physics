@@ -34,6 +34,8 @@ HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
   clearRect: vi.fn(),
   fillText: vi.fn(),
   setLineDash: vi.fn(),
+  translate: vi.fn(),
+  rotate: vi.fn(),
   arc: vi.fn(),
 })) as any;
 
@@ -58,7 +60,14 @@ describe('App Component', () => {
   it('resets experiment state when Reset button is clicked', () => {
     render(<App />);
     
-    const resetButton = screen.getByText('Reset Experiment');
+    const resetButton = screen.getByText('Reset Settings');
     expect(resetButton).toBeInTheDocument();
+  });
+
+  it('shows right-side animation controls', () => {
+    render(<App />);
+
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reset Animation' })).toBeInTheDocument();
   });
 });

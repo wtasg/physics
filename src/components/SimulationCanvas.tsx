@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { RotateCcw, StopCircle } from 'lucide-react';
 import type { ExperimentType, SimulationState } from '../types';
 import { 
   stepInertia, stepFma, stepProjectile, stepPendulum, stepCollisions, 
@@ -10,6 +11,8 @@ import { drawBlock, drawVelocityVector, drawGroundLine, drawTrailPath } from '..
 interface SimulationCanvasProps {
   experiment: ExperimentType;
   showTrail: boolean; wrapAround?: boolean;
+  stopTrigger: number; resetAnimationTrigger: number;
+  onStop: () => void; onResetAnimation: () => void;
   isPushing: boolean; friction: number; onSimulationEnd: () => void;
   isHoldingForce: boolean; appliedForce: number; objectMass: number;
   clearTrailsTrigger: number;
@@ -23,6 +26,21 @@ interface SimulationCanvasProps {
   isBuoyancyRunning?: boolean; objectDensity?: number; fluidDensity?: number; onBuoyancyEnd?: () => void;
   isMoiRunning?: boolean; moiShape?: 'solid' | 'hollow'; onMoiEnd?: () => void;
   isEscaping?: boolean; launchSpeed?: number; planetMass?: number; onEscapeEnd?: () => void;
+}
+
+function createInitialState(experiment: ExperimentType): SimulationState {
+  const s: SimulationState = { x: 100, v: 0 };
+  if (experiment === 'action_reaction') { s.x = 300; s.x2 = 360; s.v2 = 0; }
+  else if (experiment === 'projectile') { s.x = 60; s.y = 0; s.vy = 0; }
+  else if (experiment === 'pendulum') { s.pAngle = 0; s.pAngV = 0; }
+  else if (experiment === 'collisions') { s.x = 80; s.x2 = 500; s.v = 0; s.v2 = 0; }
+  else if (experiment === 'orbital') { s.ox = 150; s.oy = 0; s.ovx = 0; s.ovy = 0; }
+  else if (experiment === 'spring') { s.sx = 0; s.svx = 0; }
+  else if (experiment === 'inclined_plane') { s.ipx = 0; s.ipv = 0; }
+  else if (experiment === 'buoyancy') { s.by = 0; s.bvy = 0; }
+  else if (experiment === 'moment_of_inertia') { s.moiX1 = 0; s.moiV1 = 0; s.moiX2 = 0; s.moiV2 = 0; }
+  else if (experiment === 'escape_velocity') { s.ey = 0; s.evy = 0; }
+  return s;
 }
 
 export function SimulationCanvas(props: SimulationCanvasProps) {
@@ -39,22 +57,15 @@ export function SimulationCanvas(props: SimulationCanvasProps) {
 
   // Experiment switching reset
   useEffect(() => {
-    const s: SimulationState = { x: 100, v: 0 };
-    if (experiment === 'action_reaction') { s.x = 300; s.x2 = 360; s.v2 = 0; }
-    else if (experiment === 'projectile') { s.x = 60; s.y = 0; s.vy = 0; }
-    else if (experiment === 'pendulum') { s.pAngle = 0; s.pAngV = 0; }
-    else if (experiment === 'collisions') { s.x = 80; s.x2 = 500; s.v = 0; s.v2 = 0; }
-    else if (experiment === 'orbital') { s.ox = 150; s.oy = 0; s.ovx = 0; s.ovy = 0; }
-    else if (experiment === 'spring') { s.sx = 0; s.svx = 0; }
-    else if (experiment === 'inclined_plane') { s.ipx = 0; s.ipv = 0; }
-    else if (experiment === 'buoyancy') { s.by = 0; s.bvy = 0; }
-    else if (experiment === 'moment_of_inertia') { s.moiX1 = 0; s.moiV1 = 0; s.moiX2 = 0; s.moiV2 = 0; }
-    else if (experiment === 'escape_velocity') { s.ey = 0; s.evy = 0; }
-    stateRef.current = s;
+    stateRef.current = createInitialState(experiment);
     historyRef.current = []; currentTrailRef.current = [];
     projectileTrailRef.current = []; projectileHistoryRef.current = []; orbitTrailRef.current = [];
     isAnimatingRef.current = false;
-  }, [experiment]);
+  }, [experiment, props.resetAnimationTrigger]);
+
+  useEffect(() => {
+    isAnimatingRef.current = false;
+  }, [props.stopTrigger]);
 
   // Clear trails handle
   useEffect(() => {
@@ -326,10 +337,16 @@ export function SimulationCanvas(props: SimulationCanvasProps) {
         }
         case 'inclined_plane': {
           const theta = ((props.rampAngle || 30) * Math.PI) / 180, rampLen = Math.min(canvas.width * 0.7, 500);
-          ctx.save(); ctx.strokeStyle = '#6b7280'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(80, groundY); ctx.lineTo(80 + rampLen * Math.cos(theta), groundY - rampLen * Math.sin(theta)); ctx.lineTo(80 + rampLen * Math.cos(theta), groundY); ctx.stroke(); ctx.restore();
+          const bottomX = 80, bottomY = groundY;
+          const topX = bottomX + rampLen * Math.cos(theta), topY = bottomY - rampLen * Math.sin(theta);
+          ctx.save();
+          ctx.strokeStyle = '#6b7280'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(bottomX, bottomY); ctx.lineTo(topX, topY); ctx.lineTo(topX, bottomY); ctx.stroke();
+          ctx.fillStyle = '#6b7280'; ctx.font = '12px sans-serif'; ctx.fillText(`${props.rampAngle || 30}°`, bottomX + 34, bottomY - 8);
+          ctx.restore();
           
           const t = Math.min((state.ipx || 0) / rampLen, 1);
-          const bx = 80 + rampLen * Math.cos(theta) * (1 - t), by = (groundY - rampLen * Math.sin(theta)) + rampLen * Math.sin(theta) * (1 - t);
+          const bx = topX - rampLen * Math.cos(theta) * t, by = topY + rampLen * Math.sin(theta) * t;
           ctx.save(); ctx.fillStyle = '#db2777'; ctx.translate(bx, by); ctx.rotate(-theta); ctx.fillRect(-15, -30, 30, 30); ctx.restore();
           drawGroundLine(ctx, canvas.width, groundY);
           break;
@@ -346,13 +363,19 @@ export function SimulationCanvas(props: SimulationCanvasProps) {
         }
         case 'moment_of_inertia': {
           const theta = ((props.rampAngle || 30) * Math.PI) / 180, rampLen = Math.min(canvas.width * 0.6, 400);
-          ctx.save(); ctx.strokeStyle = '#6b7280'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(100, groundY); ctx.lineTo(100 + rampLen * Math.cos(theta), groundY - rampLen * Math.sin(theta)); ctx.stroke(); ctx.restore();
+          const bottomX = 100, bottomY = groundY;
+          const topX = bottomX + rampLen * Math.cos(theta), topY = bottomY - rampLen * Math.sin(theta);
+          ctx.save();
+          ctx.strokeStyle = '#6b7280'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(bottomX, bottomY); ctx.lineTo(topX, topY); ctx.stroke();
+          ctx.fillStyle = '#6b7280'; ctx.font = '12px sans-serif'; ctx.fillText(`${props.rampAngle || 30}°`, bottomX + 34, bottomY - 8);
+          ctx.restore();
           
-          const t1 = Math.min((state.moiX1 || 0) / rampLen, 1), b1x = 100 + rampLen * Math.cos(theta)*(1-t1), b1y = (groundY - rampLen * Math.sin(theta)) + rampLen * Math.sin(theta)*(1-t1);
-          ctx.save(); ctx.fillStyle = '#db2777'; ctx.beginPath(); ctx.arc(b1x, b1y - 12, 12, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+          const t1 = Math.min((state.moiX1 || 0) / rampLen, 1), b1x = topX - rampLen * Math.cos(theta)*t1, b1y = topY + rampLen * Math.sin(theta)*t1;
+          ctx.save(); ctx.fillStyle = '#db2777'; ctx.beginPath(); ctx.arc(b1x, b1y - 14, 12, 0, Math.PI * 2); ctx.fill(); ctx.fillText('solid', b1x + 16, b1y - 12); ctx.restore();
           
-          const t2 = Math.min((state.moiX2 || 0) / rampLen, 1), b2x = 100 + rampLen * Math.cos(theta)*(1-t2), b2y = (groundY - rampLen * Math.sin(theta)) + rampLen * Math.sin(theta)*(1-t2);
-          ctx.save(); ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b2x, b2y - 12, 12, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          const t2 = Math.min((state.moiX2 || 0) / rampLen, 1), b2x = topX - rampLen * Math.cos(theta)*t2, b2y = topY + rampLen * Math.sin(theta)*t2;
+          ctx.save(); ctx.strokeStyle = '#6366f1'; ctx.fillStyle = '#6366f1'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b2x, b2y - 44, 12, 0, Math.PI * 2); ctx.stroke(); ctx.fillText('hollow', b2x + 16, b2y - 42); ctx.restore();
           drawGroundLine(ctx, canvas.width, groundY);
           break;
         }
@@ -392,6 +415,24 @@ export function SimulationCanvas(props: SimulationCanvasProps) {
 
   return (
     <div className="w-full h-full bg-gray-50 border border-gray-200 rounded-lg overflow-hidden relative shadow-sm">
+      <div className="absolute right-4 top-4 z-10 flex gap-2">
+        <button
+          type="button"
+          onClick={props.onStop}
+          className="inline-flex items-center gap-2 rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-zinc-700 shadow-sm transition-colors hover:bg-gray-100"
+        >
+          <StopCircle className="h-4 w-4" />
+          Stop
+        </button>
+        <button
+          type="button"
+          onClick={props.onResetAnimation}
+          className="inline-flex items-center gap-2 rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-zinc-700 shadow-sm transition-colors hover:bg-gray-100"
+        >
+          <RotateCcw className="h-4 w-4" />
+          Reset Animation
+        </button>
+      </div>
       <canvas ref={canvasRef} className="block w-full h-full" />
     </div>
   );

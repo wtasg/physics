@@ -65,6 +65,13 @@ npm run dev
 npm run build
 ```
 
+### Publish to GitHub Pages
+```bash
+npm run publish
+```
+
+This builds the app with the `/physics/` base path and publishes `dist/` to the `gh-pages` branch on `origin`.
+
 ---
 
 ## 🧪 Testing

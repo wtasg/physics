@@ -11,6 +11,8 @@ function App() {
   const [friction, setFriction] = useState(0.02);
   const [showTrail, setShowTrail] = useState(false);
   const [clearTrailsTrigger, setClearTrailsTrigger] = useState(0);
+  const [stopTrigger, setStopTrigger] = useState(0);
+  const [resetAnimationTrigger, setResetAnimationTrigger] = useState(0);
   const [mass, setMass] = useState(5);
 
   // Inertia
@@ -84,27 +86,55 @@ function App() {
   const handleGenericStart = useCallback((setter: (v: boolean) => void) => () => setter(true), []);
   const handleGenericEnd = useCallback((setter: (v: boolean) => void) => () => setter(false), []);
 
+  const stopActiveExperiment = useCallback(() => {
+    setIsPushing(false);
+    setIsHoldingForce(false);
+    setIsInteracting(false);
+    setIsLaunching(false);
+    setIsPendulumRunning(false);
+    setIsColliding(false);
+    setIsOrbiting(false);
+    setIsSpringRunning(false);
+    setIsSliding(false);
+    setIsBuoyancyRunning(false);
+    setIsMoiRunning(false);
+    setIsEscaping(false);
+  }, []);
+
+  const handleStop = useCallback(() => {
+    stopActiveExperiment();
+    setStopTrigger(v => v + 1);
+  }, [stopActiveExperiment]);
+
+  const handleResetAnimation = useCallback(() => {
+    stopActiveExperiment();
+    setClearTrailsTrigger(v => v + 1);
+    setResetAnimationTrigger(v => v + 1);
+  }, [stopActiveExperiment]);
+
   const handleReset = useCallback(() => {
+    stopActiveExperiment();
     setFriction(0.02);
     setShowTrail(false);
     setClearTrailsTrigger(v => v + 1);
     setMass(5);
 
     switch (experiment) {
-      case 'inertia': setIsPushing(false); break;
-      case 'fma': setForce(10); setIsHoldingForce(false); break;
-      case 'action_reaction': setMass2(5); setInteractionForce(50); setIsInteracting(false); setElasticity(1.0); break;
-      case 'projectile': setVelocity(40); setAngle(45); setIsLaunching(false); setDrag(0); break;
-      case 'pendulum': setPendulumLength(200); setPendulumAngle(45); setPendulumDamping(0.995); setIsPendulumRunning(false); break;
-      case 'collisions': setCollisionV1(5); setCollisionV2(-3); setElasticity(1.0); setMass2(5); setIsColliding(false); break;
-      case 'orbital': setOrbitalVelocity(3); setCentralMass(5000); setIsOrbiting(false); break;
-      case 'spring': setSpringK(2); setSpringDisplacement(100); setIsSpringRunning(false); break;
-      case 'inclined_plane': setRampAngle(30); setIsSliding(false); break;
-      case 'buoyancy': setObjectDensity(500); setFluidDensity(1000); setIsBuoyancyRunning(false); break;
-      case 'moment_of_inertia': setMoiShape('solid'); setIsMoiRunning(false); break;
-      case 'escape_velocity': setLaunchSpeed(50); setPlanetMass(1000); setIsEscaping(false); break;
+      case 'inertia': break;
+      case 'fma': setForce(10); break;
+      case 'action_reaction': setMass2(5); setInteractionForce(50); setElasticity(1.0); break;
+      case 'projectile': setVelocity(40); setAngle(45); setDrag(0); break;
+      case 'pendulum': setPendulumLength(200); setPendulumAngle(45); setPendulumDamping(0.995); break;
+      case 'collisions': setCollisionV1(5); setCollisionV2(-3); setElasticity(1.0); setMass2(5); break;
+      case 'orbital': setOrbitalVelocity(3); setCentralMass(5000); break;
+      case 'spring': setSpringK(2); setSpringDisplacement(100); break;
+      case 'inclined_plane': setRampAngle(30); break;
+      case 'buoyancy': setObjectDensity(500); setFluidDensity(1000); break;
+      case 'moment_of_inertia': setMoiShape('solid'); break;
+      case 'escape_velocity': setLaunchSpeed(50); setPlanetMass(1000); break;
     }
-  }, [experiment]);
+    setResetAnimationTrigger(v => v + 1);
+  }, [experiment, stopActiveExperiment]);
 
   return (
     <div className="min-h-screen flex flex-col font-sans bg-white overflow-hidden">
@@ -157,6 +187,10 @@ function App() {
             experiment={experiment}
             isPushing={isPushing} friction={friction}
             showTrail={showTrail} wrapAround={true}
+            stopTrigger={stopTrigger}
+            resetAnimationTrigger={resetAnimationTrigger}
+            onStop={handleStop}
+            onResetAnimation={handleResetAnimation}
             onSimulationEnd={handleSimulationEnd}
             isHoldingForce={isHoldingForce}
             appliedForce={force} objectMass={mass}

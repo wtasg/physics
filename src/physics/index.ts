@@ -142,10 +142,12 @@ export function stepInclinedPlane(state: SimulationState, rampAngle: number, fri
   const nextState = { ...state };
   const theta = (rampAngle * Math.PI) / 180;
   const accel = G * (Math.sin(theta) - friction * Math.cos(theta));
-  if (accel > 0) {
-    nextState.ipv = (nextState.ipv || 0) + accel * 0.02;
-    nextState.ipx = (nextState.ipx || 0) + (nextState.ipv || 0);
+  if (accel <= 0 && (nextState.ipv || 0) <= 0) {
+    nextState.ipv = 0;
+    return { state: nextState, done: true };
   }
+  nextState.ipv = Math.max(0, (nextState.ipv || 0) + accel * 0.02);
+  nextState.ipx = Math.min(rampLen, (nextState.ipx || 0) + (nextState.ipv || 0));
   const done = (nextState.ipx || 0) >= rampLen;
   return { state: nextState, done };
 }
@@ -180,7 +182,10 @@ export function stepMoi(state: SimulationState, rampAngle: number, rampLen: numb
   nextState.moiV2 = (nextState.moiV2 || 0) + aHollow;
   nextState.moiX2 = (nextState.moiX2 || 0) + (nextState.moiV2 || 0);
 
-  const done = (nextState.moiX1 || 0) >= rampLen || (nextState.moiX2 || 0) >= rampLen;
+  nextState.moiX1 = Math.min(rampLen, nextState.moiX1 || 0);
+  nextState.moiX2 = Math.min(rampLen, nextState.moiX2 || 0);
+
+  const done = (nextState.moiX1 || 0) >= rampLen && (nextState.moiX2 || 0) >= rampLen;
   return { state: nextState, done };
 }
 

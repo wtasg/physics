@@ -3,7 +3,8 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? '/physics/' : '/',
   plugins: [react()],
   test: {
     environment: 'jsdom',
@@ -14,4 +15,4 @@ export default defineConfig({
     // This allows Vite to automatically find the next available port
     strictPort: false, 
   }
-})
+}))

@@ -260,9 +260,9 @@ export function Sidebar(props: SidebarProps) {
             case 'moment_of_inertia':
                 return <>
                     <ActionButton onClick={props.onStartMoi}>Start Rolling Race</ActionButton>
-                    <div className="flex gap-2">
-                        <button className={`flex-1 py-2 rounded font-semibold text-sm border transition-colors ${props.moiShape === 'solid' ? 'bg-primary text-white border-primary' : 'bg-white text-zinc-700 border-gray-300 hover:bg-gray-100'}`} onClick={() => props.onMoiShapeChange?.('solid')}>Solid Ball</button>
-                        <button className={`flex-1 py-2 rounded font-semibold text-sm border transition-colors ${props.moiShape === 'hollow' ? 'bg-primary text-white border-primary' : 'bg-white text-zinc-700 border-gray-300 hover:bg-gray-100'}`} onClick={() => props.onMoiShapeChange?.('hollow')}>Hollow Cylinder</button>
+                    <div className="grid grid-cols-2 gap-2 text-xs font-semibold uppercase tracking-wider">
+                        <div className="rounded border border-pink-200 bg-white px-3 py-2 text-pink-700">Solid sphere</div>
+                        <div className="rounded border border-indigo-200 bg-white px-3 py-2 text-indigo-700">Hollow cylinder</div>
                     </div>
                     <LabeledSlider label="Ramp Angle" value={props.rampAngle || 30} display={`${(props.rampAngle || 30).toFixed(0)}°`} min={10} max={60} step={1} onChange={props.onRampAngleChange!} />
                     <TrailToggle showTrail={props.showTrail} onShowTrailChange={props.onShowTrailChange} onClearTrails={props.onClearTrails} id="trailMoi" />
@@ -301,7 +301,7 @@ export function Sidebar(props: SidebarProps) {
             </div>
 
             <div className="mt-auto pt-4 border-t border-gray-200">
-                <button onClick={onReset} className="w-full bg-white hover:bg-gray-100 text-zinc-700 font-semibold py-2 px-4 border border-gray-300 rounded shadow-sm transition-colors text-sm">Reset Experiment</button>
+                <button onClick={onReset} className="w-full bg-white hover:bg-gray-100 text-zinc-700 font-semibold py-2 px-4 border border-gray-300 rounded shadow-sm transition-colors text-sm">Reset Settings</button>
             </div>
         </div>
     );
